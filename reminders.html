@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pug & Plant Reminders — Becky + Marshall</title>
+  <style>
+    :root {
+      --ink: #1a1f16;
+      --moss: #3a5a40;
+      --sage: #a3b18a;
+      --cream: #f7f4e9;
+      --clay: #c77d4f;
+      --petal: #f2b5a7;
+      --leaf: #6b8f71;
+      --sun: #ffd166;
+      --shadow: rgba(20, 30, 20, 0.12);
+      --font-title: "Fraunces", "Iowan Old Style", "Garamond", "Times New Roman", serif;
+      --font-body: "Space Grotesk", "Trebuchet MS", "Verdana", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: radial-gradient(1200px 600px at 90% -20%, #f2e9c9 0%, #f7f4e9 40%, #eef3e2 100%);
+      color: var(--ink);
+      font-family: var(--font-body);
+    }
+
+    body {
+      overflow-x: hidden;
+    }
+
+    .canvas {
+      min-height: 100%;
+      position: relative;
+      padding: 28px 18px 80px;
+    }
+
+    .sprout {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.7;
+    }
+
+    .leaf {
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle at 30% 30%, #cfe7c1 0%, #89b28d 55%, #6b8f71 100%);
+      border-radius: 62% 38% 48% 52% / 48% 62% 38% 52%;
+      filter: blur(0.3px);
+      box-shadow: 0 20px 60px rgba(58, 90, 64, 0.2);
+      animation: floaty 18s ease-in-out infinite;
+    }
+
+    .leaf.small { width: 140px; height: 140px; opacity: 0.8; }
+
+    .leaf.one { top: -40px; left: -30px; transform: rotate(12deg); }
+    .leaf.two { top: 40px; right: -60px; transform: rotate(-18deg); animation-delay: -4s; }
+    .leaf.three { bottom: -40px; left: 10%; transform: rotate(-8deg); animation-delay: -9s; }
+    .leaf.four { bottom: 30px; right: 6%; transform: rotate(14deg); animation-delay: -12s; }
+
+    .pug-tiles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.18;
+      background-image:
+        radial-gradient(circle at 20% 38%, #5f4b3a 0 12px, transparent 13px),
+        radial-gradient(circle at 12% 24%, #5f4b3a 0 5px, transparent 6px),
+        radial-gradient(circle at 20% 18%, #5f4b3a 0 5px, transparent 6px),
+        radial-gradient(circle at 28% 24%, #5f4b3a 0 5px, transparent 6px),
+        radial-gradient(circle at 20% 8%, #5f4b3a 0 5px, transparent 6px),
+        radial-gradient(circle at 72% 78%, #5f4b3a 0 12px, transparent 13px),
+        radial-gradient(circle at 64% 64%, #5f4b3a 0 5px, transparent 6px),
+        radial-gradient(circle at 72% 58%, #5f4b3a 0 5px, transparent 6px),
+        radial-gradient(circle at 80% 64%, #5f4b3a 0 5px, transparent 6px),
+        radial-gradient(circle at 72% 48%, #5f4b3a 0 5px, transparent 6px);
+      background-size: 180px 160px;
+      mix-blend-mode: multiply;
+    }
+
+    .frame {
+      max-width: 1080px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    header {
+      display: grid;
+      gap: 16px;
+      align-items: center;
+      grid-template-columns: 1fr;
+      margin-bottom: 24px;
+      animation: fadeSlide 0.8s ease-out both;
+    }
+
+    .title {
+      font-family: var(--font-title);
+      font-weight: 700;
+      font-size: clamp(2.2rem, 4vw, 3.5rem);
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 1.05rem;
+      max-width: 56ch;
+    }
+
+    .badge-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid #dfe6d6;
+      box-shadow: 0 6px 20px var(--shadow);
+      font-size: 0.85rem;
+    }
+
+    .layout {
+      display: grid;
+      gap: 20px;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      align-items: start;
+      animation: rise 0.9s ease-out both;
+      animation-delay: 0.15s;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 18px 50px var(--shadow);
+      border: 1px solid rgba(136, 165, 126, 0.25);
+      backdrop-filter: blur(6px);
+    }
+
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 1.3rem;
+      font-family: var(--font-title);
+    }
+
+    .card p {
+      margin: 0 0 16px;
+      color: #2f3b28;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #6b7762;
+      margin-bottom: 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid #d4dec9;
+      background: #fbfbf7;
+      font-size: 1rem;
+      font-family: var(--font-body);
+      transition: border 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--leaf);
+      box-shadow: 0 0 0 3px rgba(107, 143, 113, 0.15);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .row {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--moss);
+      color: #fff;
+      border: none;
+      padding: 12px 16px;
+      border-radius: 999px;
+      font-size: 1rem;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(58, 90, 64, 0.25);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 26px rgba(58, 90, 64, 0.3);
+      background: #2f4c37;
+    }
+
+    .btn.secondary {
+      background: #fff;
+      color: var(--moss);
+      border: 1px solid #cbd8c1;
+      box-shadow: none;
+    }
+
+    .list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .item {
+      background: #fff;
+      padding: 14px;
+      border-radius: 18px;
+      border: 1px solid #e4eadc;
+      display: grid;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+      animation: pop 0.3s ease-out both;
+    }
+
+    .item::after {
+      content: "";
+      position: absolute;
+      right: -20px;
+      top: -20px;
+      width: 80px;
+      height: 80px;
+      background: radial-gradient(circle, rgba(242, 181, 167, 0.35) 0%, transparent 70%);
+    }
+
+    .item h3 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-family: var(--font-title);
+    }
+
+    .meta {
+      font-size: 0.9rem;
+      color: #5c6b50;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #f3f7ef;
+      font-size: 0.8rem;
+    }
+
+    .item-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .mini {
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      border-radius: 12px;
+      border: 1px solid #d8e4cf;
+      background: #f9fbf6;
+      cursor: pointer;
+    }
+
+    .mini.done {
+      background: #dfead6;
+      color: #2f4c37;
+      border-color: #c1d6b7;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 22px;
+      color: #7c8870;
+      border: 1px dashed #d7e1cf;
+      border-radius: 16px;
+      background: #fbfcf9;
+    }
+
+    .pug {
+      display: inline-block;
+      font-size: 1.4rem;
+      margin-right: 6px;
+    }
+
+    .footer {
+      margin-top: 26px;
+      font-size: 0.9rem;
+      color: #5f6b56;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .timeline-item {
+      background: #fff;
+      border-radius: 16px;
+      padding: 12px;
+      border: 1px solid #e2ead8;
+    }
+
+    .timeline-item strong {
+      display: block;
+      margin-bottom: 4px;
+      font-family: var(--font-title);
+    }
+
+    .notify {
+      margin: 16px 0 10px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .notify h3 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-family: var(--font-title);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #dfe6d6;
+      background: #f3f7ef;
+      font-size: 0.8rem;
+      color: #5c6b50;
+    }
+
+    .pill[data-tone="ok"] {
+      background: #dfead6;
+      color: #2f4c37;
+      border-color: #c1d6b7;
+    }
+
+    .pill[data-tone="warn"] {
+      background: #fff3d6;
+      color: #6b4a10;
+      border-color: #f0d39a;
+    }
+
+    .fortune {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 16px;
+      background: linear-gradient(120deg, #fff7e3, #f7efe8);
+      border: 1px solid #f0dcc2;
+      box-shadow: 0 10px 20px rgba(196, 125, 79, 0.12);
+      position: relative;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .fortune.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .fortune h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      font-family: var(--font-title);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .fortune p {
+      margin: 0;
+      font-size: 0.95rem;
+      color: #4a3b2b;
+    }
+
+    .pug-wiggle {
+      display: inline-block;
+      transform-origin: 50% 80%;
+    }
+
+    .fortune.show .pug-wiggle {
+      animation: wiggle 0.6s ease-in-out 2;
+    }
+
+    .confetti {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .confetti span {
+      position: absolute;
+      top: -12px;
+      width: 8px;
+      height: 14px;
+      border-radius: 2px;
+      opacity: 0;
+      transform: translateY(0) rotate(0deg);
+      animation: confetti-fall 1s ease-out forwards;
+      animation-play-state: paused;
+    }
+
+    .fortune.show .confetti span {
+      animation-play-state: running;
+    }
+
+    .confetti span:nth-child(1) { left: 8%; background: #ffd166; animation-delay: 0.05s; }
+    .confetti span:nth-child(2) { left: 20%; background: #f2b5a7; animation-delay: 0.12s; }
+    .confetti span:nth-child(3) { left: 32%; background: #6b8f71; animation-delay: 0.08s; }
+    .confetti span:nth-child(4) { left: 44%; background: #c77d4f; animation-delay: 0.16s; }
+    .confetti span:nth-child(5) { left: 56%; background: #a3b18a; animation-delay: 0.04s; }
+    .confetti span:nth-child(6) { left: 68%; background: #ffd166; animation-delay: 0.14s; }
+    .confetti span:nth-child(7) { left: 80%; background: #f2b5a7; animation-delay: 0.1s; }
+    .confetti span:nth-child(8) { left: 92%; background: #6b8f71; animation-delay: 0.18s; }
+
+    @keyframes floaty {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(14px) rotate(6deg); }
+    }
+
+    @keyframes wiggle {
+      0% { transform: rotate(0deg); }
+      25% { transform: rotate(-10deg); }
+      50% { transform: rotate(10deg); }
+      75% { transform: rotate(-6deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    @keyframes confetti-fall {
+      0% { opacity: 0; transform: translateY(0) rotate(0deg); }
+      10% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(120px) rotate(140deg); }
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pop {
+      from { opacity: 0; transform: scale(0.98); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @media (max-width: 720px) {
+      .row { grid-template-columns: 1fr; }
+      .badge-row { gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="sprout">
+      <div class="leaf one"></div>
+      <div class="leaf two"></div>
+      <div class="leaf three small"></div>
+      <div class="leaf four small"></div>
+      <div class="pug-tiles"></div>
+    </div>
+
+    <div class="frame">
+      <header>
+        <h1 class="title">Becky & Marshall's Cozy Chore Grove</h1>
+        <p class="subtitle">
+          A shared reminder nook for the two of you. Set chores, add gentle nudges, and keep the pug-packed plant jungle humming.
+        </p>
+        <div class="badge-row">
+          <div class="badge">🌿 Plant parent energy</div>
+          <div class="badge">🐾 Pug-approved priorities</div>
+          <div class="badge">💛 Married-team mode</div>
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="card">
+          <h2>Create a new reminder</h2>
+          <p>Pick who owns it, when it repeats, and add a sweet nudge.</p>
+          <form id="reminderForm">
+            <div class="field">
+              <label for="task">Chore or task</label>
+              <input id="task" name="task" placeholder="Water the monsteras" required />
+            </div>
+            <div class="field row">
+              <div>
+                <label for="owner">Owner</label>
+                <select id="owner" name="owner">
+                  <option value="Becky">Becky</option>
+                  <option value="Marshall">Marshall</option>
+                  <option value="Both">Both</option>
+                </select>
+              </div>
+              <div>
+                <label for="cadence">Cadence</label>
+                <select id="cadence" name="cadence">
+                  <option value="Daily">Daily</option>
+                  <option value="Weekly">Weekly</option>
+                  <option value="Biweekly">Biweekly</option>
+                  <option value="Monthly">Monthly</option>
+                  <option value="Once">Once</option>
+                </select>
+              </div>
+            </div>
+            <div class="field row">
+              <div>
+                <label for="due">Next due date</label>
+                <input id="due" name="due" type="date" />
+              </div>
+              <div>
+                <label for="time">Time</label>
+                <input id="time" name="time" type="time" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="note">Note to your partner</label>
+              <textarea id="note" name="note" rows="3" placeholder="Leave a pug treat jar by the door"></textarea>
+            </div>
+            <button class="btn" type="submit">🌼 Add reminder</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>Active reminders</h2>
+          <p>Tap done to celebrate. Your list lives locally in this browser.</p>
+          <div id="reminderList" class="list"></div>
+          <div id="fortuneCard" class="fortune" aria-live="polite">
+            <div class="confetti" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <h3><span class="pug-wiggle">🐶</span> Cozy fortune</h3>
+            <p id="fortuneText">Finish a chore to reveal a little luck.</p>
+          </div>
+          <div class="footer">Tip: We love recurring chores. Set cadence to keep things fresh.</div>
+        </section>
+
+        <section class="card">
+          <h2>Shared rhythm</h2>
+          <p>A quick glance at what the week feels like.</p>
+          <div class="notify">
+            <h3>Notification bells</h3>
+            <p>Enable browser nudges (works while this tab is open).</p>
+            <div class="toggle-row">
+              <label class="toggle">
+                <input type="checkbox" id="notifyToggle" />
+                <span>Enable notifications</span>
+              </label>
+              <span id="notifyStatus" class="pill" data-tone="off">Not enabled</span>
+            </div>
+            <button class="btn secondary" id="testNotify" type="button">Send test notification</button>
+          </div>
+          <div id="timeline" class="timeline"></div>
+          <button class="btn secondary" id="clearAll" type="button">Clear all reminders</button>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("reminderForm");
+    const list = document.getElementById("reminderList");
+    const timeline = document.getElementById("timeline");
+    const clearAll = document.getElementById("clearAll");
+    const fortuneCard = document.getElementById("fortuneCard");
+    const fortuneText = document.getElementById("fortuneText");
+    const notifyToggle = document.getElementById("notifyToggle");
+    const notifyStatus = document.getElementById("notifyStatus");
+    const testNotify = document.getElementById("testNotify");
+
+    const storageKey = "pug-plant-reminders";
+    const notifyKey = "pug-plant-notify-enabled";
+    const notificationTimers = new Map();
+    const supportsNotification = "Notification" in window;
+    const smsEndpoint = "/.netlify/functions/send-sms";
+    const fortunes = [
+      "You two bloom brightest when you laugh in the kitchen.",
+      "A tiny chore today makes a big cozy tomorrow.",
+      "Your pug's approval rating just went up.",
+      "Plants grow faster when you're proud of each other.",
+      "Teamwork keeps the cozy magic humming.",
+      "A shared to-do is a shared victory."
+    ];
+
+    const loadReminders = () => {
+      const data = localStorage.getItem(storageKey);
+      return data ? JSON.parse(data) : [];
+    };
+
+    const saveReminders = (reminders) => {
+      localStorage.setItem(storageKey, JSON.stringify(reminders));
+    };
+
+    const formatDate = (dateStr, timeStr) => {
+      if (!dateStr) return "No date yet";
+      const date = new Date(`${dateStr}T${timeStr || "09:00"}`);
+      return date.toLocaleString(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit"
+      });
+    };
+
+    const getNotifyEnabled = () => localStorage.getItem(notifyKey) === "true";
+
+    const setNotifyEnabled = (value) => {
+      localStorage.setItem(notifyKey, value ? "true" : "false");
+    };
+
+    const setNotifyStatus = (text, tone) => {
+      notifyStatus.textContent = text;
+      notifyStatus.dataset.tone = tone;
+    };
+
+    const updateNotifyUI = () => {
+      if (!supportsNotification) {
+        notifyToggle.disabled = true;
+        testNotify.disabled = true;
+        setNotifyStatus("Notifications unsupported", "warn");
+        return;
+      }
+
+      const enabled = getNotifyEnabled();
+      notifyToggle.checked = enabled;
+
+      if (Notification.permission === "granted" && enabled) {
+        setNotifyStatus("Enabled", "ok");
+      } else if (Notification.permission === "denied") {
+        setNotifyStatus("Blocked in browser", "warn");
+      } else {
+        setNotifyStatus(enabled ? "Awaiting permission" : "Not enabled", "off");
+      }
+    };
+
+    const requestNotificationPermission = () => {
+      if (!supportsNotification) return Promise.resolve("unsupported");
+      if (Notification.permission !== "default") {
+        return Promise.resolve(Notification.permission);
+      }
+      return Notification.requestPermission();
+    };
+
+    const showNotification = (item) => {
+      if (!supportsNotification || Notification.permission !== "granted") return;
+      const bodyParts = [item.owner, item.note].filter(Boolean);
+      new Notification(`🐾 ${item.task}`, {
+        body: bodyParts.join(" · ")
+      });
+    };
+
+    const pickFortune = () => fortunes[Math.floor(Math.random() * fortunes.length)];
+
+    const revealFortune = () => {
+      fortuneText.textContent = pickFortune();
+      fortuneCard.classList.remove("show");
+      void fortuneCard.offsetWidth;
+      fortuneCard.classList.add("show");
+      window.clearTimeout(revealFortune.timerId);
+      revealFortune.timerId = window.setTimeout(() => {
+        fortuneCard.classList.remove("show");
+      }, 8000);
+    };
+
+    const playCelebration = () => {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      const ctx = new AudioContext();
+      const now = ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
+      notes.forEach((freq, index) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = freq;
+        const start = now + index * 0.12;
+        const end = start + 0.25;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.2, start + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, end);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(start);
+        osc.stop(end);
+      });
+      window.setTimeout(() => ctx.close(), 1200);
+    };
+
+    const sendSmsForReminder = async (reminder) => {
+      if (location.protocol === "file:") return;
+      if (!["Becky", "Marshall", "Both"].includes(reminder.owner)) return;
+      try {
+        await fetch(smsEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            owner: reminder.owner,
+            task: reminder.task,
+            due: reminder.due,
+            time: reminder.time,
+            note: reminder.note
+          })
+        });
+      } catch (error) {
+        console.warn("SMS send failed:", error);
+      }
+    };
+
+    const clearScheduledNotifications = () => {
+      notificationTimers.forEach((timeoutId) => clearTimeout(timeoutId));
+      notificationTimers.clear();
+    };
+
+    const scheduleNotifications = (reminders) => {
+      clearScheduledNotifications();
+      if (!supportsNotification) return;
+      if (!getNotifyEnabled() || Notification.permission !== "granted") return;
+
+      const now = Date.now();
+      reminders.forEach((item) => {
+        if (!item.due) return;
+        const time = item.time || "09:00";
+        const target = new Date(`${item.due}T${time}`);
+        const delay = target.getTime() - now;
+        if (!Number.isFinite(delay) || delay <= 0 || delay > 2147483647) return;
+
+        const timeoutId = setTimeout(() => {
+          showNotification(item);
+          notificationTimers.delete(item.id);
+        }, delay);
+        notificationTimers.set(item.id, timeoutId);
+      });
+    };
+
+    const renderTimeline = (reminders) => {
+      timeline.innerHTML = "";
+      if (reminders.length === 0) {
+        timeline.innerHTML = `<div class="empty">🌿 Add a reminder to see the rhythm.</div>`;
+        return;
+      }
+
+      const upcoming = [...reminders]
+        .filter((item) => item.due)
+        .sort((a, b) => new Date(a.due) - new Date(b.due))
+        .slice(0, 4);
+
+      if (upcoming.length === 0) {
+        timeline.innerHTML = `<div class="empty">🐾 No dates yet. Add a due date for a cozy schedule.</div>`;
+        return;
+      }
+
+      upcoming.forEach((item) => {
+        const div = document.createElement("div");
+        div.className = "timeline-item";
+        div.innerHTML = `
+          <strong>${item.task}</strong>
+          <span>${item.owner} · ${formatDate(item.due, item.time)}</span>
+          <span class="tag">${item.cadence}</span>
+        `;
+        timeline.appendChild(div);
+      });
+    };
+
+    const renderReminders = () => {
+      const reminders = loadReminders();
+      list.innerHTML = "";
+
+      if (reminders.length === 0) {
+        list.innerHTML = `<div class="empty">🐶 No chores yet. Add one to get the pug parade started.</div>`;
+        renderTimeline(reminders);
+        return;
+      }
+
+      reminders.forEach((item) => {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `
+          <h3><span class="pug">🐾</span>${item.task}</h3>
+          <div class="meta">
+            <span class="tag">${item.owner}</span>
+            <span class="tag">${item.cadence}</span>
+            <span>${formatDate(item.due, item.time)}</span>
+          </div>
+          ${item.note ? `<div>${item.note}</div>` : ""}
+          <div class="item-actions">
+            <button class="mini done" data-id="${item.id}">Done</button>
+            <button class="mini" data-edit="${item.id}">Edit</button>
+          </div>
+        `;
+        list.appendChild(div);
+      });
+
+      scheduleNotifications(reminders);
+      renderTimeline(reminders);
+    };
+
+    const addReminder = (event) => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const reminder = {
+        id: crypto.randomUUID(),
+        task: data.get("task").trim(),
+        owner: data.get("owner"),
+        cadence: data.get("cadence"),
+        due: data.get("due"),
+        time: data.get("time"),
+        note: data.get("note").trim()
+      };
+
+      const reminders = loadReminders();
+      reminders.unshift(reminder);
+      saveReminders(reminders);
+      form.reset();
+      renderReminders();
+      void sendSmsForReminder(reminder);
+    };
+
+    const markDone = (id, options = {}) => {
+      if (!options.silent) {
+        playCelebration();
+        revealFortune();
+      }
+      const reminders = loadReminders().filter((item) => item.id !== id);
+      saveReminders(reminders);
+      renderReminders();
+    };
+
+    const editReminder = (id) => {
+      const reminders = loadReminders();
+      const item = reminders.find((reminder) => reminder.id === id);
+      if (!item) return;
+
+      document.getElementById("task").value = item.task;
+      document.getElementById("owner").value = item.owner;
+      document.getElementById("cadence").value = item.cadence;
+      document.getElementById("due").value = item.due;
+      document.getElementById("time").value = item.time;
+      document.getElementById("note").value = item.note;
+
+      markDone(id, { silent: true });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    const handleListClick = (event) => {
+      const doneButton = event.target.closest("button[data-id]");
+      const editButton = event.target.closest("button[data-edit]");
+      if (doneButton) {
+        markDone(doneButton.dataset.id);
+      }
+      if (editButton) {
+        editReminder(editButton.dataset.edit);
+      }
+    };
+
+    form.addEventListener("submit", addReminder);
+    list.addEventListener("click", handleListClick);
+    clearAll.addEventListener("click", () => {
+      if (confirm("Clear all reminders? This cannot be undone.")) {
+        saveReminders([]);
+        renderReminders();
+      }
+    });
+
+    notifyToggle.addEventListener("change", async () => {
+      if (!supportsNotification) return;
+      if (notifyToggle.checked) {
+        const permission = await requestNotificationPermission();
+        if (permission !== "granted") {
+          setNotifyEnabled(false);
+          notifyToggle.checked = false;
+        } else {
+          setNotifyEnabled(true);
+        }
+      } else {
+        setNotifyEnabled(false);
+      }
+      updateNotifyUI();
+      scheduleNotifications(loadReminders());
+    });
+
+    testNotify.addEventListener("click", async () => {
+      if (!supportsNotification) return;
+      const permission = await requestNotificationPermission();
+      if (permission !== "granted") {
+        updateNotifyUI();
+        return;
+      }
+      setNotifyEnabled(true);
+      notifyToggle.checked = true;
+      updateNotifyUI();
+      showNotification({
+        task: "Pug patrol test",
+        owner: "Becky + Marshall",
+        note: "Notifications are ready when this tab stays open."
+      });
+      scheduleNotifications(loadReminders());
+    });
+
+    updateNotifyUI();
+    renderReminders();
+  </script>
+</body>
+</html>
